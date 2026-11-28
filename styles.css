@@ -148,3 +148,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 .package-banner{display:block;width:100%;max-width:100%;height:auto;aspect-ratio:4/1;object-fit:cover;margin:2px 0 18px}
 .advance-strip>div{flex:1;min-width:0}
 .advance-banner{display:block;width:100%;max-width:420px;height:auto;aspect-ratio:4/1;object-fit:cover;margin:12px 0 8px}
+
+/* Explore LINK Advance: a clearly visible button (beats the generic .advance-strip button reset) */
+.advance-strip button.button-dark{background:var(--green);color:#fff;min-width:210px;padding:0 28px;flex:0 0 auto}
+@media(max-width:520px){.advance-strip button.button-dark{width:100%;padding:0 22px}}
