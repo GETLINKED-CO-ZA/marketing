@@ -1,0 +1,101 @@
+diff --git a/api/custom-plan.js b/api/custom-plan.js
+index b82e09c..e9191be 100644
+--- a/api/custom-plan.js
++++ b/api/custom-plan.js
+@@ -9,17 +9,17 @@ module.exports=async(req,res)=>{
+     if(!validateCustomer(customer)||!plan||typeof plan!=='object')return json(res,400,{error:'Please complete your contact details and selections.'});
+     const data={
+       website:cleanArray(plan.website,6),websiteStatus:cleanText(plan.websiteStatus,180),websiteNotes:cleanText(plan.websiteNotes),
+-      platforms:cleanArray(plan.platforms,8),frequency:cleanText(plan.frequency,100),magazine:cleanText(plan.magazine,180),coverRequest:cleanArray(plan.coverRequest,2),magazineNotes:cleanText(plan.magazineNotes),
++      platforms:cleanArray(plan.platforms,8),frequency:cleanText(plan.frequency,100),magazine:(Array.isArray(plan.magazine)?cleanArray(plan.magazine,5):[cleanText(plan.magazine,180)]).filter(Boolean),coverRequest:cleanArray(plan.coverRequest,2),magazineNotes:cleanText(plan.magazineNotes),
+       greenPeople:cleanText(plan.greenPeople,100),greenOutreach:cleanArray(plan.greenOutreach,4),greenNotes:cleanText(plan.greenNotes),
+       addons:cleanArray(plan.addons,24),goals:cleanText(plan.goals)
+     };
+-    const count=data.website.length+data.platforms.length+data.addons.length+data.greenOutreach.length+(data.frequency?1:0)+(data.magazine&&data.magazine!=='No magazine selection'?1:0)+data.coverRequest.length+(data.greenPeople?1:0)+(data.websiteNotes?1:0)+(data.magazineNotes?1:0)+(data.greenNotes?1:0)+(data.goals?1:0);
++    const count=data.website.length+data.platforms.length+data.addons.length+data.greenOutreach.length+(data.frequency?1:0)+data.magazine.filter(m=>m!=='No magazine selection').length+data.coverRequest.length+(data.greenPeople?1:0)+(data.websiteNotes?1:0)+(data.magazineNotes?1:0)+(data.greenNotes?1:0)+(data.goals?1:0);
+     if(!count)return json(res,400,{error:'Please select at least one service or add a note about what you need.'});
+     const admin=env('LINK_ADMIN_EMAIL')||'office@getlinked.co.za';
+     const contact=`<table style="font-size:13px;line-height:2"><tr><td style="color:#888;padding-right:18px">Name</td><td><b>${escape(customer.name)}</b></td></tr><tr><td style="color:#888;padding-right:18px">Business</td><td><b>${escape(customer.business)}</b></td></tr><tr><td style="color:#888;padding-right:18px">Email</td><td>${escape(customer.email)}</td></tr><tr><td style="color:#888;padding-right:18px">Phone</td><td>${escape(customer.phone)}</td></tr></table>`;
+     const website=[...data.website, (data.website.length||data.websiteNotes) && data.websiteStatus && `Website status: ${data.websiteStatus}`,data.websiteNotes&&`Notes: ${data.websiteNotes}`].filter(Boolean);
+     const social=[...data.platforms, data.frequency&&`Publishing frequency: ${data.frequency}`].filter(Boolean);
+-    const magazine=[data.magazine==='No magazine selection'?'':data.magazine,...data.coverRequest,data.magazineNotes&&`Notes: ${data.magazineNotes}`].filter(Boolean);
++    const magazine=[...data.magazine.filter(m=>m!=='No magazine selection'),...data.coverRequest,data.magazineNotes&&`Notes: ${data.magazineNotes}`].filter(Boolean);
+     const green=[data.greenPeople&&`People supported: ${data.greenPeople}`,...data.greenOutreach,data.greenNotes&&`Notes: ${data.greenNotes}`].filter(Boolean);
+     const other=[...data.addons,data.goals&&`Business goal: ${data.goals}`].filter(Boolean);
+     const details=section('Website & digital presence',website)+section('Social media',social)+section('The Linkage Magazine',magazine)+section('Green Fever Project',green)+section('Additional services & goals',other);
+diff --git a/app.js b/app.js
+index 3635702..f73f790 100644
+--- a/app.js
++++ b/app.js
+@@ -8,7 +8,7 @@ let customer=null,bag=[],billing='monthly',coupon=null,activePackage=null,closeT
+ const $=id=>document.getElementById(id),money=n=>'R'+Number(n).toLocaleString('en-ZA',{maximumFractionDigits:2});
+ function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2600)}
+ function openModal(id){clearTimeout(closeTimers[id]);const el=$(id);el.classList.remove('closing');el.classList.add('open');el.setAttribute('aria-hidden','false')}
+-function closeModal(id){const el=$(id);if(!el.classList.contains('open'))return;el.classList.add('closing');closeTimers[id]=setTimeout(()=>{el.classList.remove('open','closing');el.setAttribute('aria-hidden','true')},2350)}
++function closeModal(id){const el=$(id);if(!el.classList.contains('open'))return;el.classList.add('closing');closeTimers[id]=setTimeout(()=>{el.classList.remove('open','closing');el.setAttribute('aria-hidden','true')},550)}
+ function showBag(){renderBag();$('bagDrawer').classList.add('open');$('bagDrawer').setAttribute('aria-hidden','false');$('drawerScrim').classList.add('open')}
+ function hideBag(){$('bagDrawer').classList.remove('open');$('bagDrawer').setAttribute('aria-hidden','true');$('drawerScrim').classList.remove('open')}
+ function updateCount(){$('bagCount').textContent=bag.length}
+@@ -27,11 +27,12 @@ function resetWizard(){wizardStep=0;$('customPlanForm').reset();$('customPlanFor
+ const stepNames=['WEBSITE & DIGITAL PRESENCE','SOCIAL MEDIA','THE LINKAGE MAGAZINE','GREEN FEVER PROJECT','ADDITIONAL SERVICES'];
+ function updateWizardNav(){document.querySelectorAll('.wizard-page').forEach((p,i)=>p.classList.toggle('active',i===wizardStep));$('wizardStepLabel').textContent=`STEP ${wizardStep+1} OF 5 · ${stepNames[wizardStep]}`;$('wizardCount').textContent=`${wizardStep+1} / 5`;$('wizardProgressFill').style.width=((wizardStep+1)/5*100)+'%';$('wizardBack').disabled=wizardStep===0;$('wizardNext').classList.toggle('hidden',wizardStep===4);$('wizardSubmit').classList.toggle('hidden',wizardStep!==4);$('planReview').classList.toggle('hidden',wizardStep!==4);if(wizardStep===4)renderPlanReview();$('wizardMessage').textContent=''}
+ $('wizardBack').onclick=()=>{if(wizardStep>0){wizardStep--;updateWizardNav()}};$('wizardNext').onclick=()=>{if(wizardStep<4){wizardStep++;updateWizardNav()}};
++document.querySelectorAll('.magazine-options input').forEach(box=>box.addEventListener('change',()=>{if(!box.checked)return;const none=box.value==='No magazine selection';document.querySelectorAll('.magazine-options input').forEach(o=>{if(o!==box&&(none||o.value==='No magazine selection'))o.checked=false})}));
+ function values(name){return [...document.querySelectorAll(`[name="${name}"]:checked`)].map(el=>el.value)}
+ function selected(name){return document.querySelector(`[name="${name}"]:checked`)?.value||''}
+-function collectPlan(){const f=$('customPlanForm');return {website:values('website'),websiteStatus:f.elements.websiteStatus.value,websiteNotes:f.elements.websiteNotes.value.trim(),platforms:values('platforms'),frequency:selected('frequency'),magazine:selected('magazine'),coverRequest:values('coverRequest'),magazineNotes:f.elements.magazineNotes.value.trim(),greenPeople:selected('greenPeople'),greenOutreach:values('greenOutreach'),greenNotes:f.elements.greenNotes.value.trim(),addons:values('addons'),goals:f.elements.goals.value.trim()}}
+-function hasSelections(p){return p.website.length||p.platforms.length||p.frequency|| (p.magazine&&p.magazine!=='No magazine selection')||p.coverRequest.length||p.greenPeople||p.greenOutreach.length||p.addons.length||p.websiteNotes||p.magazineNotes||p.greenNotes||p.goals}
+-function renderPlanReview(){const p=collectPlan(),groups=[['Website & digital presence',[...p.website,(p.website.length||p.websiteNotes)?p.websiteStatus:'',p.websiteNotes].filter(Boolean)],['Social media',[...p.platforms,p.frequency].filter(Boolean)],['The Linkage Magazine',[p.magazine==='No magazine selection'?'':p.magazine,...p.coverRequest,p.magazineNotes].filter(Boolean)],['Green Fever',[p.greenPeople,...p.greenOutreach,p.greenNotes].filter(Boolean)],['Additional services & goals',[...p.addons,p.goals].filter(Boolean)]];const rows=groups.filter(g=>g[1].length).map(([name,items])=>`<div class="plan-review-group"><b>${escapeHtml(name)}</b><span>${items.map(escapeHtml).join(' · ')}</span></div>`);$('planReviewItems').innerHTML=rows.length?rows.join(''):'<p class="muted">No selections yet.</p>'}
++function collectPlan(){const f=$('customPlanForm');return {website:values('website'),websiteStatus:f.elements.websiteStatus.value,websiteNotes:f.elements.websiteNotes.value.trim(),platforms:values('platforms'),frequency:selected('frequency'),magazine:values('magazine'),coverRequest:values('coverRequest'),magazineNotes:f.elements.magazineNotes.value.trim(),greenPeople:selected('greenPeople'),greenOutreach:values('greenOutreach'),greenNotes:f.elements.greenNotes.value.trim(),addons:values('addons'),goals:f.elements.goals.value.trim()}}
++function hasSelections(p){return p.website.length||p.platforms.length||p.frequency|| p.magazine.some(m=>m!=='No magazine selection')||p.coverRequest.length||p.greenPeople||p.greenOutreach.length||p.addons.length||p.websiteNotes||p.magazineNotes||p.greenNotes||p.goals}
++function renderPlanReview(){const p=collectPlan(),groups=[['Website & digital presence',[...p.website,(p.website.length||p.websiteNotes)?p.websiteStatus:'',p.websiteNotes].filter(Boolean)],['Social media',[...p.platforms,p.frequency].filter(Boolean)],['The Linkage Magazine',[...p.magazine.filter(m=>m!=='No magazine selection'),...p.coverRequest,p.magazineNotes].filter(Boolean)],['Green Fever',[p.greenPeople,...p.greenOutreach,p.greenNotes].filter(Boolean)],['Additional services & goals',[...p.addons,p.goals].filter(Boolean)]];const rows=groups.filter(g=>g[1].length).map(([name,items])=>`<div class="plan-review-group"><b>${escapeHtml(name)}</b><span>${items.map(escapeHtml).join(' · ')}</span></div>`);$('planReviewItems').innerHTML=rows.length?rows.join(''):'<p class="muted">No selections yet.</p>'}
+ $('customPlanForm').addEventListener('submit',async e=>{e.preventDefault();if(!customer){toast('Please add your contact details first.');return}const plan=collectPlan();if(!hasSelections(plan)){$('wizardMessage').textContent='Please select at least one service or tell us what you need before submitting.';return}const btn=$('wizardSubmit');btn.disabled=true;btn.textContent='Sending your plan…';$('wizardMessage').textContent='';try{const r=await fetch('/api/custom-plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({customer,plan})});const data=await r.json();if(!r.ok)throw new Error(data.error||'Your plan could not be sent.');$('customPlanForm').classList.add('hidden');$('wizardSuccess').classList.remove('hidden')}catch(err){$('wizardMessage').textContent=err.message}finally{btn.disabled=false;btn.innerHTML='Request my proposal <span>→</span>'}});
+ $('bagOpen').onclick=showBag;$('bagClose').onclick=hideBag;$('drawerScrim').onclick=hideBag;document.querySelectorAll('[data-billing]').forEach(b=>b.onclick=()=>{billing=b.dataset.billing;document.querySelectorAll('[data-billing]').forEach(x=>x.classList.toggle('active',x===b));calculateTotals()});$('applyCoupon').onclick=applyCoupon;
+ $('checkoutButton').onclick=async()=>{if(!customer){hideBag();document.querySelector('#register').scrollIntoView({behavior:'smooth'});toast('Please add your contact details first.');return}if(!bag.length)return;const btn=$('checkoutButton');btn.disabled=true;btn.textContent='Preparing secure checkout…';try{const totals=calculateTotals();const payload={customer,items:bag.map(x=>({name:x.name,price:x.price,kind:x.kind,items:x.items||[]})),billing,discountCode:coupon,amount:totals.amount};const r=await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const data=await r.json();if(!r.ok)throw new Error(data.error||'Checkout could not be started.');if(!data.authorization_url)throw new Error('Paystack did not return a checkout link.');window.location.href=data.authorization_url}catch(err){toast(err.message);btn.disabled=false;btn.innerHTML='Continue to secure checkout <span>→</span>'}};
+diff --git a/index.html b/index.html
+index 09bc840..838b166 100644
+--- a/index.html
++++ b/index.html
+@@ -81,13 +81,13 @@
+           <label><input type="radio" name="frequency" value="1 post per month"><span>1 post per month</span></label><label><input type="radio" name="frequency" value="2 posts per month"><span>2 posts per month</span></label><label><input type="radio" name="frequency" value="Once a week"><span>Once a week</span></label><label><input type="radio" name="frequency" value="Twice a week"><span>Twice a week</span></label><label><input type="radio" name="frequency" value="Every day"><span>Every day</span></label>
+         </div><p class="selection-note">The catalogue lists Facebook Starter at R650/month, Facebook Grow at R850/month and additional platforms from R300/month. Posting frequency and platform combinations will be confirmed in your proposal.</p>
+       </div>
+-      <div class="wizard-page" data-step="2"><h3>Would you like to be featured in The Linkage?</h3><p class="wizard-intro">Choose the type of editorial or advertising exposure that interests you.</p>
++      <div class="wizard-page" data-step="2"><h3>Would you like to be featured in The Linkage?</h3><p class="wizard-intro">Choose one or more types of editorial or advertising exposure that interest you.</p>
+         <div class="radio-stack magazine-options">
+-          <label><input type="radio" name="magazine" value="Business story / editorial feature"><span><b>Business story / editorial feature</b><small>Feature your journey, business and story. Cover consideration can be requested but is subject to editorial selection and availability.</small></span></label>
+-          <label><input type="radio" name="magazine" value="Full-page A4 advertisement"><span><b>Full-page A4 advertisement</b><small>Dedicated advertising space, subject to availability.</small></span></label>
+-          <label><input type="radio" name="magazine" value="Shared advertising space"><span><b>Shared advertising space</b><small>A smaller shared placement, subject to layout and availability.</small></span></label>
+-          <label><input type="radio" name="magazine" value="Small business advert"><span><b>Small business advert</b><small>A compact promotional placement.</small></span></label>
+-          <label><input type="radio" name="magazine" value="No magazine selection"><span>No magazine exposure at this stage</span></label>
++          <label><input type="checkbox" name="magazine" value="Business story / editorial feature"><span><b>Business story / editorial feature</b><small>Feature your journey, business and story. Cover consideration can be requested but is subject to editorial selection and availability.</small></span></label>
++          <label><input type="checkbox" name="magazine" value="Full-page A4 advertisement"><span><b>Full-page A4 advertisement</b><small>Dedicated advertising space, subject to availability.</small></span></label>
++          <label><input type="checkbox" name="magazine" value="Shared advertising space"><span><b>Shared advertising space</b><small>A smaller shared placement, subject to layout and availability.</small></span></label>
++          <label><input type="checkbox" name="magazine" value="Small business advert"><span><b>Small business advert</b><small>A compact promotional placement.</small></span></label>
++          <label><input type="checkbox" name="magazine" value="No magazine selection"><span>No magazine exposure at this stage</span></label>
+         </div><label class="select-card cover-request"><input type="checkbox" name="coverRequest" value="Please consider my story for a front-cover feature"><span><b>I'd like to be considered for a front-cover feature</b><small>Front-cover placement is subject to editorial selection and availability, and is not guaranteed by submitting this request.</small></span></label><label class="wizard-field">Anything you would like us to know? <span class="optional">Optional</span><textarea name="magazineNotes" rows="2" placeholder="Preferred issue, campaign, story angle..."></textarea></label>
+       </div>
+       <div class="wizard-page" data-step="3"><h3>Be part of practical local impact.</h3><p class="wizard-intro">Green Fever is LINK's community cleanup initiative, supporting cleaner shared spaces and paid local participation.</p>
+diff --git a/styles.css b/styles.css
+index f7ebc86..8df4e31 100644
+--- a/styles.css
++++ b/styles.css
+@@ -28,12 +28,13 @@
+ .services-cta b{font:600 21px var(--serif);color:#e2cf9c}
+ .services-cta p{font-size:11px;line-height:1.7;color:#d1d9d2;margin:7px 0 0}
+ .footer-inner .brand{color:#fff}
+-.modal-backdrop{opacity:0;transition:opacity 2.35s ease}
+-.modal-backdrop.open{display:flex;opacity:1;animation:none}
++/* Package modal: slides up from the bottom of the screen to the centre, like a card drawn from an envelope */
++.modal-backdrop{display:flex;visibility:hidden;pointer-events:none;opacity:0;transition:opacity .55s ease,visibility 0s linear .55s}
++.modal-backdrop.open{visibility:visible;pointer-events:auto;opacity:1;animation:none;transition:opacity .55s ease,visibility 0s}
+ .modal-backdrop.closing{opacity:0;pointer-events:none}
+-.modal,.builder-modal{opacity:0;transform:translate3d(0,18px,0);transition:opacity 2.35s ease,transform 2.35s cubic-bezier(.2,.7,.2,1);animation:none}
+-.modal-backdrop.open .modal,.modal-backdrop.open .builder-modal{opacity:1;transform:translate3d(0,0,0)}
+-.modal-backdrop.closing .modal,.modal-backdrop.closing .builder-modal{opacity:0;transform:translate3d(0,12px,0)}
++.modal,.builder-modal{opacity:1;transform:translate3d(0,110vh,0) rotate(1.5deg);transition:transform .55s cubic-bezier(.5,0,.75,0);animation:none;will-change:transform}
++.modal-backdrop.open .modal,.modal-backdrop.open .builder-modal{transform:translate3d(0,0,0) rotate(0);transition:transform 1.1s cubic-bezier(.22,1.15,.36,1) .12s}
++.modal-backdrop.closing .modal,.modal-backdrop.closing .builder-modal{transform:translate3d(0,110vh,0) rotate(-1deg);transition:transform .55s cubic-bezier(.5,0,.75,0)}
+ .bag-drawer{transition:transform 2.2s cubic-bezier(.2,.7,.2,1)}
+ .drawer-scrim{transition:opacity 2.2s ease}
+ .swipe-area{touch-action:pan-y;overscroll-behavior:contain}
