@@ -133,3 +133,12 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 .plan-review-items{display:grid;gap:12px}
 .plan-review-group b{display:block;color:var(--green);font:600 15px var(--serif);margin-bottom:4px}
 .plan-review-group span{display:block;color:#6f766d;font-size:9px;line-height:1.7}
+
+/* Locally hosted editorial imagery: no external image URLs required. */
+.package-card{overflow:hidden}
+.package-image{display:block;width:calc(100% + 64px);height:166px;object-fit:cover;margin:-32px -32px 25px;border-bottom:1px solid #e7e0d0}
+.featured .package-image{border-color:#ffffff20}
+.service-card{overflow:hidden;padding-top:0}
+.service-image{display:block;width:calc(100% + 44px);height:154px;object-fit:cover;margin:0 -22px 20px}
+.service-no{margin-bottom:14px}
+@media(max-width:520px){.package-image{width:calc(100% + 44px);height:145px;margin:-25px -22px 21px}.service-image{height:190px}}
