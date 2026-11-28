@@ -8,7 +8,7 @@ let customer=null,bag=[],billing='monthly',coupon=null,activePackage=null,closeT
 const $=id=>document.getElementById(id),money=n=>'R'+Number(n).toLocaleString('en-ZA',{maximumFractionDigits:2});
 function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2600)}
 function openModal(id){clearTimeout(closeTimers[id]);const el=$(id);el.classList.remove('closing');el.classList.add('open');el.setAttribute('aria-hidden','false')}
-function closeModal(id){const el=$(id);if(!el.classList.contains('open'))return;el.classList.add('closing');closeTimers[id]=setTimeout(()=>{el.classList.remove('open','closing');el.setAttribute('aria-hidden','true')},2350)}
+function closeModal(id){const el=$(id);if(!el.classList.contains('open'))return;el.classList.add('closing');closeTimers[id]=setTimeout(()=>{el.classList.remove('open','closing');el.setAttribute('aria-hidden','true')},550)}
 function showBag(){renderBag();$('bagDrawer').classList.add('open');$('bagDrawer').setAttribute('aria-hidden','false');$('drawerScrim').classList.add('open')}
 function hideBag(){$('bagDrawer').classList.remove('open');$('bagDrawer').setAttribute('aria-hidden','true');$('drawerScrim').classList.remove('open')}
 function updateCount(){$('bagCount').textContent=bag.length}
