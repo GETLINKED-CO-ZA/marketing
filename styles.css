@@ -143,3 +143,8 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 .service-image{display:block;width:calc(100% + 44px);height:154px;object-fit:cover;margin:0 -22px 20px}
 .service-no{margin-bottom:14px}
 @media(max-width:520px){.package-image{width:calc(100% + 44px);height:145px;margin:-25px -22px 21px}.service-image{height:190px}}
+
+/* Package banners: sit directly below each package title, sized to fit inside the card */
+.package-banner{display:block;width:100%;max-width:100%;height:auto;aspect-ratio:4/1;object-fit:cover;margin:2px 0 18px}
+.advance-strip>div{flex:1;min-width:0}
+.advance-banner{display:block;width:100%;max-width:420px;height:auto;aspect-ratio:4/1;object-fit:cover;margin:12px 0 8px}
